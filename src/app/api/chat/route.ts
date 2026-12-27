@@ -4,9 +4,10 @@ import { systemPrompt } from "@/lib/hotel-knowledge";
 
 export const maxDuration = 60;
 
-// technical details are only shown while testing on your Mac, never to guests on the live site
-const DEV = process.env.NODE_ENV !== "production";
-const withDetail = (msg: string, detail?: string) => (DEV && detail ? `${msg} [${detail}]` : msg);
+const UNAVAILABLE =
+  "Our assistant is unavailable right now. Please chat with us on WhatsApp or contact our reception team.";
+const BUSY =
+  "Our assistant is very busy right now. Please try again in a minute, or chat with us on WhatsApp.";
 
 const schema = z.object({
   messages: z
@@ -32,7 +33,7 @@ function limited(ip: string) {
 }
 
 // fastest first; set GEMINI_MODEL in .env.local (comma separated) to change the order
-const DEFAULT_MODELS = ["gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+const DEFAULT_MODELS = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 function modelList() {
   const custom = process.env.GEMINI_MODEL?.split(",").map((s) => s.trim()).filter(Boolean);
   return custom && custom.length ? custom : DEFAULT_MODELS;
@@ -41,32 +42,35 @@ function modelList() {
 async function handle(req: Request): Promise<Response> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    return NextResponse.json({ error: "The chat assistant is not set up yet." }, { status: 500 });
+    console.error("GEMINI_API_KEY is missing");
+    return NextResponse.json({ error: UNAVAILABLE }, { status: 500 });
   }
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (limited(ip)) {
     return NextResponse.json(
-      { error: "Too many messages. Please wait a few minutes and try again." },
+      { error: "You have sent a lot of messages. Please wait a few minutes and try again." },
       { status: 429 }
     );
   }
+
+  const unclear = "Sorry, we could not understand that message. Please try again.";
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json({ error: unclear }, { status: 400 });
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json({ error: unclear }, { status: 400 });
   }
 
   const messages = parsed.data.messages.slice(-12);
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json({ error: unclear }, { status: 400 });
   }
 
   const payload = JSON.stringify({
@@ -78,13 +82,12 @@ async function handle(req: Request): Promise<Response> {
     generationConfig: { maxOutputTokens: 1024 },
   });
 
-  // try each model until one answers
+  // try each model until one answers (details go to the server log only)
   let upstream: Response | null = null;
   let lastStatus = 0;
-  const attempts: string[] = [];
   for (const model of modelList()) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000); // only waits for the first reply
+    const timer = setTimeout(() => ctrl.abort(), 12000);// waits for the first reply
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
@@ -100,11 +103,9 @@ async function handle(req: Request): Promise<Response> {
         break;
       }
       lastStatus = res.status;
-      attempts.push(`${model}: ${res.status}`);
       console.error(`Gemini ${model} failed:`, res.status, await res.text().catch(() => ""));
       if (res.status === 401 || res.status === 403) break; // a key problem, other models will not help
     } catch (e) {
-      attempts.push(`${model}: ${e instanceof Error ? e.name : "error"}`);
       console.error(`Gemini ${model} request failed:`, e);
     } finally {
       clearTimeout(timer);
@@ -112,14 +113,8 @@ async function handle(req: Request): Promise<Response> {
   }
 
   if (!upstream || !upstream.body) {
-    const base =
-      lastStatus === 403 || lastStatus === 401
-        ? "The assistant is not authorised yet. Please contact reception."
-        : "Our assistant is very busy right now. Please try again in a minute, or chat with us on WhatsApp.";
-    return NextResponse.json(
-      { error: withDetail(base, attempts.join(", ")) },
-      { status: lastStatus === 429 ? 429 : 503 }
-    );
+    const message = lastStatus === 401 || lastStatus === 403 ? UNAVAILABLE : BUSY;
+    return NextResponse.json({ error: message }, { status: lastStatus === 429 ? 429 : 503 });
   }
 
   const source = upstream.body;
@@ -187,12 +182,7 @@ export async function POST(req: Request) {
   } catch (e) {
     console.error("Chat route crashed:", e);
     return NextResponse.json(
-      {
-        error: withDetail(
-          "Sorry, something went wrong on our side.",
-          e instanceof Error ? e.message : String(e)
-        ),
-      },
+      { error: "Sorry, something went wrong. Please try again in a moment." },
       { status: 500 }
     );
   }

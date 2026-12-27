@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   if (!apiKey || !to) {
     return NextResponse.json(
       {
-        error: "Booking email is not set up yet.",
+        error: "Online booking is temporarily unavailable. Please contact us by phone or WhatsApp and we will gladly help.",
         detail:
           process.env.NODE_ENV !== "production"
             ? `missing ${!apiKey ? "RESEND_API_KEY " : ""}${!to ? "HOTEL_EMAIL" : ""}`.trim()
