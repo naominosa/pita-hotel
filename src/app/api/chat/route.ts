@@ -14,14 +14,14 @@ const schema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().min(1).max(2000),
+        content: z.string().min(1).max(4000),
       })
     )
     .min(1)
-    .max(30),
+    .max(40),
 });
 
-// basic abuse limit: 25 messages per visitor per 10 minutes
+// basic abuse limit: 40 messages per visitor per 10 minutes
 const hits = new Map<string, number[]>();
 function limited(ip: string) {
   const now = Date.now();
@@ -29,10 +29,10 @@ function limited(ip: string) {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 25;
+  return recent.length > 40;
 }
 
-// fastest first; set GEMINI_MODEL in .env.local (comma separated) to change the order
+// the models that answered quickly on your key; set GEMINI_MODEL (comma separated) to change them
 const DEFAULT_MODELS = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 function modelList() {
   const custom = process.env.GEMINI_MODEL?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -67,14 +67,24 @@ async function handle(req: Request): Promise<Response> {
     return NextResponse.json({ error: unclear }, { status: 400 });
   }
 
-  const messages = parsed.data.messages.slice(-12);
-  while (messages.length && messages[0].role !== "user") messages.shift();
+  const trimmed = parsed.data.messages.slice(-20);
+  while (trimmed.length && trimmed[0].role !== "user") trimmed.shift();
+
+  // join back-to-back messages from the same speaker
+  const messages: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of trimmed) {
+    const last = messages[messages.length - 1];
+    if (last && last.role === m.role) last.content += "\n\n" + m.content;
+    else messages.push({ role: m.role, content: m.content });
+  }
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return NextResponse.json({ error: unclear }, { status: 400 });
   }
 
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+
   const payload = JSON.stringify({
-    system_instruction: { parts: [{ text: systemPrompt() }] },
+    system_instruction: { parts: [{ text: systemPrompt(today) }] },
     contents: messages.map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
@@ -87,7 +97,7 @@ async function handle(req: Request): Promise<Response> {
   let lastStatus = 0;
   for (const model of modelList()) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);// waits for the first reply
+    const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
@@ -104,7 +114,7 @@ async function handle(req: Request): Promise<Response> {
       }
       lastStatus = res.status;
       console.error(`Gemini ${model} failed:`, res.status, await res.text().catch(() => ""));
-      if (res.status === 401 || res.status === 403) break; // a key problem, other models will not help
+      if (res.status === 401 || res.status === 403) break;
     } catch (e) {
       console.error(`Gemini ${model} request failed:`, e);
     } finally {

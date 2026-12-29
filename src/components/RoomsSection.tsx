@@ -1,30 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import Link from "next/link";
-
-const rooms = [
-  {
-    slug: "deluxe",
-    name: "Deluxe Room",
-    blurb: "Calm, elegant and perfect for a short stay.",
-    price: 45000,
-    image: "/rooms/deluxe.jpg",
-  },
-  {
-    slug: "executive",
-    name: "Executive Suite",
-    blurb: "A spacious suite with a lounge area and city views.",
-    price: 85000,
-    image: "/rooms/executive.jpg",
-  },
-  {
-    slug: "presidential",
-    name: "Presidential Suite",
-    blurb: "Our finest space, made for a truly luxurious stay.",
-    price: 150000,
-    image: "/rooms/presidential.jpg",
-  },
-];
+import { rooms } from "@/lib/rooms";
 
 export default function RoomsSection() {
   return (
@@ -60,15 +37,15 @@ export default function RoomsSection() {
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <span className="absolute right-4 top-4 rounded-full bg-sand/90 px-4 py-1 text-sm font-medium backdrop-blur">
-                ₦{room.price.toLocaleString()} / night
+                ₦{room.price.toLocaleString("en-NG")} / night
               </span>
             </div>
             <div className="p-6">
               <h3 className="text-xl font-semibold">{room.name}</h3>
               <p className="mt-2 text-sm text-taupe">{room.blurb}</p>
-              {/* becomes /rooms/${room.slug} when we build the booking page */}
               <Link
-              href="/#book" data-room={room.slug}
+                href="/#book"
+                data-room={room.slug}
                 className="mt-6 inline-block rounded-lg bg-tan px-6 py-2.5 text-sm font-medium text-white transition hover:brightness-110 active:scale-95"
               >
                 Book Now

@@ -7,7 +7,8 @@ import { Menu, X } from "lucide-react";
 const links = [
   { label: "Home", href: "/" },
   { label: "Rooms", href: "/#rooms" },
-  { label: "Restaurant", href: "/#dining" },
+{ label: "Restaurant", href: "/#dining" },
+{ label: "Pool", href: "/#pool" },
   { label: "About Us", href: "/#about" },
 ];
 
