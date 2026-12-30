@@ -10,10 +10,6 @@ import {
 import Link from "next/link";
 import { StatCounter } from "./StatCounter";
 
-// How much of the card the photo covers, measured from the RIGHT side.
-// "100%" = the photo fills the card. Try "70%" to keep the photo only on the right.
-const PHOTO_WIDTH = "100%";
-
 const slides = ["/hero.jpg", "/hero-2.jpg", "/hero-3.jpg", "/hero-4.jpg"];
 
 export default function Hero() {
@@ -57,7 +53,7 @@ export default function Hero() {
   }
 
   return (
-    <section className="p-3 md:p-5">
+    <section className="px-3 pb-6 pt-24 md:p-5">
       <motion.div
         onMouseMove={onMove}
         onMouseLeave={onLeave}
@@ -66,111 +62,111 @@ export default function Hero() {
           else if (info.offset.x > 60) prev();
         }}
         style={{ touchAction: "pan-y" }}
-        className="relative h-[calc(100svh-1.5rem)] min-h-[560px] overflow-hidden rounded-3xl bg-taupe md:h-[calc(100svh-2.5rem)]"
+        className="relative overflow-hidden rounded-3xl bg-taupe md:h-[calc(100svh-2.5rem)] md:min-h-[560px]"
       >
-        {/* photo, anchored to the right side */}
-        <motion.div
-          style={{ x: imgX, y: imgY, width: `calc(${PHOTO_WIDTH} + 2%)` }}
-          className="absolute -bottom-[1%] -right-[1%] -top-[1%]"
-        >
-          <AnimatePresence>
-            <motion.img
-              key={index}
-              src={slides[index]}
-              alt="Pita Hotel"
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ objectPosition: "right center" }}
-              initial={{ opacity: 0, scale: 1.02 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.4, ease: "easeOut" }}
-            />
-          </AnimatePresence>
-        </motion.div>
+        {/* PHOTO. On phones the whole photo shows at the top.
+            To show more or less of it, change aspect-[3/2] to aspect-[4/3], aspect-[16/10] or aspect-[16/9]. */}
+        <div className="relative aspect-[3/2] overflow-hidden md:absolute md:inset-0 md:aspect-auto">
+          <motion.div style={{ x: imgX, y: imgY }} className="absolute -inset-[1%]">
+            <AnimatePresence>
+              <motion.img
+                key={index}
+                src={slides[index]}
+                alt="Pita Hotel"
+                className="absolute inset-0 h-full w-full object-cover object-center md:object-right"
+                initial={{ opacity: 0, scale: 1.02 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.4, ease: "easeOut" }}
+              />
+            </AnimatePresence>
+          </motion.div>
 
-        {/* soft dark fade (not a blur) so the text stays readable */}
-        <div className="absolute inset-0 bg-black/15" />
-        <div
-          className="absolute inset-0 hidden md:block"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.12) 45%, rgba(0,0,0,0) 65%)",
-          }}
-        />
+          {/* desktop only: soft dark fade so the text stays readable */}
+          <div className="absolute inset-0 hidden bg-black/15 md:block" />
+          <div
+            className="absolute inset-0 hidden md:block"
+            style={{
+              background:
+                "linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.12) 45%, rgba(0,0,0,0) 65%)",
+            }}
+          />
 
-        {/* PHONE: frosted blinds stay */}
-        <div className="pointer-events-none absolute inset-0 z-10 flex md:hidden">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className={`h-full flex-1 border-r border-white/10 backdrop-blur-[2px] ${
-                i % 2 ? "bg-taupe/30" : "bg-taupe/20"
-              }`}
-              initial={{ y: "-100%", opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 + 0.1 * i, duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
-            />
-          ))}
+          {/* desktop only: blinds slide in, hold, slide away, then are removed */}
+          {showSlats && (
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-[45%] md:flex">
+              {Array.from({ length: 9 }).map((_, i) => (
+                <motion.div
+                  key={i}
+                  className={`h-full flex-1 border-r border-white/10 backdrop-blur-md ${
+                    i % 2 ? "bg-taupe/35" : "bg-taupe/25"
+                  }`}
+                  initial={{ y: "-100%" }}
+                  animate={{ y: ["-100%", "0%", "0%", "100%"] }}
+                  transition={{
+                    duration: 3.2,
+                    delay: 0.1 * i,
+                    times: [0, 0.3, 0.65, 1],
+                    ease: "easeInOut",
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* DESKTOP: blinds slide in, hold, slide away, then are removed */}
-        {showSlats && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-[45%] md:flex">
+        {/* TEXT + STATS. Under the photo on phones, over the photo on desktop. */}
+        <div className="relative overflow-hidden bg-[#ead9c4] md:contents">
+          {/* phone only: the blinds lines, now behind the text */}
+          <div className="pointer-events-none absolute inset-0 flex md:hidden">
             {Array.from({ length: 9 }).map((_, i) => (
               <motion.div
                 key={i}
-                className={`h-full flex-1 border-r border-white/10 backdrop-blur-md ${
-                  i % 2 ? "bg-taupe/35" : "bg-taupe/25"
+                className={`h-full flex-1 border-r border-taupe/15 ${
+                  i % 2 ? "bg-taupe/10" : "bg-white/20"
                 }`}
-                initial={{ y: "-100%" }}
-                animate={{ y: ["-100%", "0%", "0%", "100%"] }}
-                transition={{
-                  duration: 3.2,
-                  delay: 0.1 * i,
-                  times: [0, 0.3, 0.65, 1],
-                  ease: "easeInOut",
-                }}
+                initial={{ y: "-100%", opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2 + 0.1 * i, duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
               />
             ))}
           </div>
-        )}
 
-        {/* text */}
-        <motion.div
-          style={{ x: textX, y: textY }}
-          className="absolute inset-0 z-20 flex flex-col justify-center px-6 pb-24 pt-20 text-white md:w-[45%] md:px-14 md:pb-0"
-        >
-          <motion.h1
-            className="max-w-md text-4xl font-semibold leading-tight md:text-5xl lg:text-6xl"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.1, duration: 0.8 }}
+          <motion.div
+            style={{ x: textX, y: textY }}
+            className="relative z-10 px-6 pb-2 pt-7 text-espresso md:absolute md:inset-y-0 md:left-0 md:z-20 md:flex md:w-[45%] md:flex-col md:justify-center md:px-14 md:pb-0 md:pt-20 md:text-white"
           >
-            Welcome to Pita Hotel
-          </motion.h1>
+            <motion.h1
+              className="max-w-md text-4xl font-semibold leading-tight md:text-5xl lg:text-6xl"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.1, duration: 0.8 }}
+            >
+              Welcome to Pita Hotel
+            </motion.h1>
 
-          <motion.p
-            className="mt-4 max-w-sm text-white/90"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5 }}
-          >
-            Luxury rooms, fine dining and calm in the heart of Lagos.
-          </motion.p>
+            <motion.p
+              className="mt-4 max-w-sm text-taupe md:text-white/90"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.5 }}
+            >
+              Luxury rooms, fine dining and calm in the heart of Lagos.
+            </motion.p>
 
-          <Link
-            href="/#book"
-            className="mt-8 w-fit rounded-lg bg-white px-6 py-3 font-medium text-espresso transition active:scale-95"
-          >
-            Book a Stay
-          </Link>
-        </motion.div>
+            <Link
+              href="/#book"
+              className="mt-7 w-fit rounded-lg bg-tan px-6 py-3 font-medium text-white transition active:scale-95 md:mt-8 md:bg-white md:text-espresso"
+            >
+              Book a Stay
+            </Link>
+          </motion.div>
 
-        {/* stats, bottom right like the mockup */}
-        <div className="absolute bottom-6 left-6 right-6 z-20 flex justify-between gap-4 text-white md:left-auto md:right-12 md:gap-12">
-          <StatCounter to={100} label="Happy guests" />
-          <StatCounter to={50} label="Luxury rooms" />
-          <StatCounter to={30} label="Menu dishes" />
+          <div className="relative z-10 flex justify-between gap-4 px-6 pb-8 pt-8 text-espresso md:absolute md:bottom-6 md:left-auto md:right-12 md:z-20 md:justify-start md:gap-12 md:p-0 md:text-white">
+            <StatCounter to={100} label="Happy guests" />
+            <StatCounter to={50} label="Luxury rooms" />
+            <StatCounter to={30} label="Menu dishes" />
+          </div>
         </div>
       </motion.div>
     </section>

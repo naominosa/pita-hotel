@@ -287,7 +287,7 @@ export default function ChatWidget() {
           className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-espresso px-5 py-3 font-semibold text-sand shadow-xl transition active:scale-95"
         >
           <MessageCircle size={20} />
-          <span>Ask us</span>
+          <span className="hidden sm:inline">Ask us</span>
         </motion.button>
       )}
 

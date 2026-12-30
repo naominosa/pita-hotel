@@ -20,7 +20,7 @@ export default function RoomsSection() {
         </p>
       </motion.div>
 
-      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-8 md:overflow-visible">
+      <div className="grid gap-6 md:grid-cols-3 md:gap-8">
         {rooms.map((room, i) => (
           <motion.article
             key={room.slug}
@@ -28,7 +28,7 @@ export default function RoomsSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, delay: i * 0.12 }}
-            className="group min-w-[82%] snap-center overflow-hidden rounded-3xl bg-white shadow-lg md:min-w-0"
+            className="group overflow-hidden rounded-3xl bg-white shadow-lg"
           >
             <div className="relative aspect-[4/3] overflow-hidden">
               <img
